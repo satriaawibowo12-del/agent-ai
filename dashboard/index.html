@@ -1,0 +1,2113 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kantor Virtual 4 Agen AI — 3D Isometric Office Dashboard</title>
+  <style>
+    :root {
+      --bg-deep: #0b1118;
+      --bg-panel: rgba(16, 23, 34, 0.88);
+      --bg-card: rgba(24, 34, 49, 0.92);
+      --border-soft: rgba(148, 163, 184, 0.24);
+      --border-strong: rgba(251, 113, 133, 0.55);
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --accent-rose: #fb7185;
+      --accent-crimson: #e11d48;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --accent-sky: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 22% 14%, #172536 0%, #0d141d 58%, #070b10 100%);
+      color: var(--text-main);
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    /* Fullscreen responsive isometric canvas */
+    #office-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #office-canvas.dragging {
+      cursor: grabbing;
+    }
+
+    /* Floating HUD Layer */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px;
+      gap: 12px;
+    }
+
+    .hud-interactive {
+      pointer-events: auto;
+    }
+
+    .glass-panel {
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-soft);
+      border-radius: 18px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Top bar */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #e11d48, #9f1239);
+      border: 1px solid rgba(254, 205, 211, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(225, 29, 72, 0.35);
+    }
+
+    .title-wrap h1 {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stage-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+    .title-wrap p {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 540px;
+    }
+
+    .top-metrics {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .metric-chip {
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: rgba(11, 17, 24, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .metric-chip strong {
+      color: #fff;
+      font-weight: 700;
+    }
+
+    /* Bottom Dock & Agent Switcher */
+    .bottom-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .controls-dock {
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.88);
+      color: #f8fafc;
+      padding: 7px 11px;
+      border-radius: 11px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      line-height: 1.2;
+    }
+
+    .btn:hover {
+      background: rgba(51, 65, 85, 0.95);
+      border-color: rgba(251, 113, 133, 0.55);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, #e11d48, #be123c);
+      border-color: rgba(254, 205, 211, 0.4);
+      color: #ffffff;
+    }
+
+    .btn.primary:hover {
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+    }
+
+    .btn.active-toggle {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: rgba(52, 211, 153, 0.6);
+      color: #a7f3d0;
+    }
+
+    .agent-strip {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 10px;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    .agent-pill {
+      padding: 7px 11px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      color: #f8fafc;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .agent-pill:hover {
+      border-color: rgba(251, 113, 133, 0.55);
+      background: rgba(51, 65, 85, 0.95);
+    }
+
+    .agent-pill.selected {
+      background: rgba(190, 18, 60, 0.42);
+      border-color: #fb7185;
+      box-shadow: 0 0 0 1px rgba(251, 113, 133, 0.35);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Right Collapsible Inspector Drawer */
+    .inspector-drawer {
+      position: fixed;
+      top: 76px;
+      right: 14px;
+      bottom: 78px;
+      width: 374px;
+      max-width: calc(100vw - 28px);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateX(0);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+
+    .inspector-drawer.collapsed {
+      transform: translateX(calc(100% + 24px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .drawer-header {
+      padding: 13px 15px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(30, 41, 59, 0.78);
+    }
+
+    .drawer-body {
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      flex: 1;
+    }
+
+    .drawer-body::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .drawer-body::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.32);
+      border-radius: 999px;
+    }
+
+    .section-box {
+      padding: 11px 12px;
+      border-radius: 13px;
+      background: rgba(11, 17, 24, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #93c5fd;
+      margin-bottom: 5px;
+    }
+
+    .drop-zone {
+      border: 1.5px dashed rgba(251, 113, 133, 0.5);
+      border-radius: 13px;
+      padding: 10px 12px;
+      background: rgba(30, 41, 59, 0.55);
+      transition: all 0.15s ease;
+    }
+
+    .drop-zone.drag-over {
+      border-color: #fb7185;
+      background: rgba(190, 18, 60, 0.32);
+    }
+
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    .badge-completed {
+      background: rgba(52, 211, 153, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+    .badge-running {
+      background: rgba(251, 191, 36, 0.18);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+
+    .badge-pending {
+      background: rgba(148, 163, 184, 0.18);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+
+    .badge-failed {
+      background: rgba(248, 113, 113, 0.2);
+      color: #fca5a5;
+      border: 1px solid rgba(248, 113, 113, 0.4);
+    }
+
+    .hashtag-pill {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #e0f2fe;
+      margin: 2px 3px 2px 0;
+    }
+
+    .toast-banner {
+      position: fixed;
+      top: 76px;
+      left: 14px;
+      z-index: 30;
+      max-width: 340px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      .title-wrap p {
+        max-width: 220px;
+      }
+      .inspector-drawer {
+        top: auto;
+        right: 10px;
+        left: 10px;
+        bottom: 116px;
+        width: auto;
+        max-width: none;
+        max-height: 54vh;
+      }
+      .inspector-drawer.collapsed {
+        transform: translateY(calc(100% + 140px));
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Fullscreen 3D Isometric Virtual Office Canvas -->
+  <canvas id="office-canvas" aria-label="Peta Kantor Virtual 3D Isometrik 4 Agen AI"></canvas>
+
+  <!-- Non-intrusive status toast -->
+  <div id="toast-banner" class="toast-banner glass-panel hud-interactive"></div>
+
+  <!-- Floating HUD Layer -->
+  <div class="hud-layer">
+    <!-- Top HUD Bar -->
+    <header class="top-bar glass-panel hud-interactive">
+      <div class="brand-group">
+        <div class="brand-badge" aria-hidden="true">🏢</div>
+        <div class="title-wrap">
+          <h1>
+            <span>Kantor Virtual 4 Agen AI</span>
+            <span id="hud-stage-badge" class="stage-pill mono">STAGE: UPLOADER</span>
+          </h1>
+          <p id="hud-project-meta" class="mono">konten-20261126-175927 • Produksi konten otomatis dengan tim AI di kantor virtual 3D</p>
+        </div>
+      </div>
+
+      <div class="top-metrics">
+        <div class="metric-chip">
+          <span>QA:</span>
+          <strong id="hud-qa-score" class="mono">90/100</strong>
+          <span id="hud-qa-status" class="badge badge-completed">APPROVED</span>
+        </div>
+        <div class="metric-chip">
+          <span>Klip:</span>
+          <strong id="hud-clips-count" class="mono">2 Klip</strong>
+        </div>
+        <div class="metric-chip">
+          <span>Selesai:</span>
+          <strong id="hud-done-count" class="mono">4/4</strong>
+        </div>
+        <button id="btn-toggle-drawer" class="btn primary" type="button" title="Buka/Tutup Panel Detail Agen & JSON">
+          <span>📋</span>
+          <span id="drawer-btn-label">Detail &amp; JSON</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Bottom Controls & Agent Switcher -->
+    <footer class="bottom-row">
+      <div class="controls-dock glass-panel hud-interactive">
+        <button id="btn-play-pause" class="btn active-toggle" type="button" title="Jeda atau lanjutkan aktivitas 3D">
+          <span id="play-pause-icon">⏸️</span>
+          <span id="play-pause-label">Jalan</span>
+        </button>
+        <button id="btn-speed" class="btn" type="button" title="Ubah kecepatan simulasi aktivitas">
+          <span>⚡</span>
+          <span id="speed-label" class="mono">1.0x</span>
+        </button>
+        <button id="btn-cam-overview" class="btn" type="button" title="Kamera tampilan penuh seluruh gedung & halaman">
+          <span>🔭</span>
+          <span>Overview</span>
+        </button>
+        <button id="btn-cam-focus" class="btn" type="button" title="Fokus kamera ke agen terpilih">
+          <span>🎯</span>
+          <span>Fokus Agen</span>
+        </button>
+        <button id="btn-zoom-in" class="btn" type="button" title="Perbesar zoom">＋</button>
+        <button id="btn-zoom-out" class="btn" type="button" title="Perkecil zoom">－</button>
+        <button id="btn-reset-view" class="btn" type="button" title="Reset posisi kamera & zoom">↺</button>
+      </div>
+
+      <div id="agent-strip" class="agent-strip glass-panel hud-interactive" role="tablist" aria-label="Pilih Agen AI"></div>
+    </footer>
+  </div>
+
+  <!-- Collapsible Inspector Drawer -->
+  <aside id="inspector-drawer" class="inspector-drawer glass-panel hud-interactive" aria-label="Inspector Agen dan Loader JSON">
+    <div class="drawer-header">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+        <span id="inspector-emoji" style="font-size:20px;">🎬</span>
+        <div style="min-width:0;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong id="inspector-name" style="font-size:13px;">Video Creator</strong>
+            <span id="inspector-badge" class="badge badge-completed mono">completed</span>
+          </div>
+          <div id="inspector-sub" class="mono" style="font-size:10px;color:#93c5fd;">agents.video_creator</div>
+        </div>
+      </div>
+      <button id="btn-close-drawer" class="btn" type="button" title="Tutup panel">✕</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- pipeline_status.json Loader -->
+      <div id="drop-zone" class="drop-zone">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+          <span style="font-size:11px;font-weight:700;">📂 Muat <code class="mono">pipeline_status.json</code></span>
+          <button id="btn-load-sample" class="btn" style="padding:4px 8px;font-size:10px;" type="button">Sample Run</button>
+        </div>
+        <p style="font-size:10px;color:#cbd5e1;margin-bottom:8px;line-height:1.35;">
+          Seret file JSON ke area ini atau pilih file hasil ekstrak ZIP dari GitHub Actions.
+        </p>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <label class="btn primary" style="cursor:pointer;">
+            <span>📁 Pilih File JSON</span>
+            <input id="file-input-json" type="file" accept=".json,application/json" style="display:none;" />
+          </label>
+          <span id="loaded-file-name" class="mono" style="font-size:10px;color:#bae6fd;">default (konten-20261126-175927)</span>
+        </div>
+      </div>
+
+      <!-- Live Activity & Notes -->
+      <div class="section-box">
+        <div class="section-label">Aktivitas 3D Saat Ini</div>
+        <div id="inspector-activity" style="font-size:12px;font-weight:600;color:#fde68a;margin-bottom:4px;"></div>
+        <div id="inspector-zone-info" class="mono" style="font-size:10px;color:#cbd5e1;"></div>
+      </div>
+
+      <div class="section-box">
+        <div class="section-label">Catatan Agen (Notes)</div>
+        <div id="inspector-notes" style="font-size:11px;line-height:1.45;color:#f8fafc;"></div>
+      </div>
+
+      <!-- Dynamic Role Output Content -->
+      <div id="inspector-role-output" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+      <!-- Raw JSON Viewer -->
+      <div class="section-box">
+        <div class="section-label">Cuplikan JSON Agen</div>
+        <pre id="inspector-raw-json" class="mono" style="font-size:10px;line-height:1.4;color:#e2e8f0;white-space:pre-wrap;word-break:break-word;max-height:160px;overflow:auto;"></pre>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // 1. DEFAULT PIPELINE DATA (Preloaded sample for konten-20261126-175927)
+      // =========================================================================
+      const DEFAULT_PIPELINE_DATA = {
+        project_id: "konten-20261126-175927",
+        topic: "Produksi konten otomatis dengan tim AI di kantor virtual 3D",
+        current_stage: "uploader",
+        agents: {
+          video_creator: {
+            status: "completed",
+            output: {
+              script:
+                "Siap! Berikut adalah hasil konten singkat berdasarkan topik \"Produksi konten otomatis dengan tim AI di kantor virtual 3D\":\n\n### 1. 3 Ide Sudut Pandang (Angle) Konten\n- **Sudut Pandang \"Masa Depan Kerja\":** Menunjukkan bagaimana kantor virtual 3D dan AI merevolusi cara kerja kreator solo seolah punya agensi lengkap.\n- **Sudut Pandang \"Anti Begadang\":** Menyoroti efisiensi waktu—naskah, pemotongan klip, cek kualitas, sampai metadata siap unggah berjalan otomatis.\n- **Sudut Pandang \"Intip Dapur Tim AI\":** Memperlihatkan alur kerja 4 peran AI (Video Creator, Clipper, QA, Uploader) yang saling estafet dalam satu pipeline.\n\n### 2. Hook Pembuka (3 Detik Pertama)\n\"Gue dipecat sama tim gue sendiri... karena mereka ternyata cuma AI di kantor virtual 3D ini!\"\n\n### 3. Draf Naskah Pendek\nGila sih, sekarang bikin konten nggak perlu begadang lagi! Semua dikerjain sama tim AI gue di kantor virtual 3D ini! Dari riset tren, nulis skrip, sampai pemecahan klip & metadata, semuanya otomatis jalan sendiri. Gue tinggal terima beres dan fokus ngerjain hal lain. Mau punya 'karyawan' digital kayak gini juga? Cek cara setting-nya di caption!",
+              raw_video_ref: "raw_video_001.mp4"
+            },
+            notes: "Siap dipotong menjadi klip pendek"
+          },
+          clipper: {
+            status: "completed",
+            output: {
+              clips: [
+                {
+                  clip_id: "clip_1",
+                  title: "Pecat Tim Sendiri",
+                  hook: "Gue dipecat sama tim gue sendiri... karena mereka ternyata cuma AI di kantor virtual 3D ini!",
+                  summary: "Kreator menggunakan hook mengejutkan tentang tim AI di kantor virtual 3D yang mengotomasi alur kerja konten."
+                },
+                {
+                  clip_id: "clip_2",
+                  title: "Kantor Virtual 3D",
+                  hook: "Gila sih, sekarang bikin konten nggak perlu begadang lagi!",
+                  summary: "Demonstrasi bagaimana kantor virtual 3D dan tim AI mempercepat produksi konten tanpa begadang."
+                }
+              ]
+            },
+            notes: "Naskah dipecah menjadi dua klip vertikal yang fokus pada kejutan awal dan efisiensi kerja."
+          },
+          qa: {
+            status: "completed",
+            output: {
+              approved: true,
+              score: 90
+            },
+            notes: "Naskah sangat menarik, hook kuat, durasi dan jumlah kata pas untuk video pendek, serta daftar klip sesuai."
+          },
+          uploader: {
+            status: "completed",
+            output: {
+              published_urls: [
+                {
+                  clip_id: "clip_1",
+                  title: "Pecat Tim Sendiri",
+                  hashtags: ["#ai", "#kantor3d", "#otomatisasikonten", "#masadepan"]
+                },
+                {
+                  clip_id: "clip_2",
+                  title: "Kantor Virtual 3D",
+                  hashtags: ["#ai", "#kantor3d", "#produksikonten", "#artificialintelligence"]
+                }
+              ]
+            },
+            notes: "Metadata siap unggah untuk kedua klip telah dibuat sesuai format JSON yang diminta."
+          }
+        }
+      };
+
+      // =========================================================================
+      // 2. ISOMETRIC PROJECTION & WORLD LAYOUT
+      // Campus spans u in [-16..16], v in [-16..16], elevation z in [0..6]
+      // =========================================================================
+      const TILE_W = 42;
+      const TILE_H = 21;
+      const Z_SCALE = 20;
+
+      function worldToIso(u, v, z = 0) {
+        return {
+          x: (u - v) * (TILE_W * 0.5),
+          y: (u + v) * (TILE_H * 0.5) - z * Z_SCALE
+        };
+      }
+
+      const CHARACTER_DEFS = [
+        {
+          id: "video_creator",
+          roleKey: "video_creator",
+          isPipelineAgent: true,
+          name: "Video Creator",
+          code: "VC-01",
+          emoji: "🎬",
+          shirt: "#e11d48",
+          shirtDark: "#9f1239",
+          hair: "#1e1b4b",
+          skin: "#fed7aa",
+          deskPos: { u: -8.6, v: -2.0 },
+          chatPos: { u: -4.6, v: 0.4 },
+          cafePos: { u: 3.4, v: -1.4 },
+          musholaPos: { u: -7.6, v: -9.8 },
+          doneLine: "Naskah aman!",
+          workLine: "Ngetik hook & skrip...",
+          chatLine: "Angle konten siap!"
+        },
+        {
+          id: "clipper",
+          roleKey: "clipper",
+          isPipelineAgent: true,
+          name: "Clipper",
+          code: "CL-02",
+          emoji: "✂️",
+          shirt: "#0284c7",
+          shirtDark: "#0369a1",
+          hair: "#0f766e",
+          skin: "#fde68a",
+          deskPos: { u: -8.6, v: -6.2 },
+          chatPos: { u: -3.2, v: 0.4 },
+          cafePos: { u: 5.6, v: -1.8 },
+          musholaPos: { u: -9.2, v: -9.8 },
+          doneLine: "2 klip siap potong",
+          workLine: "Motong klip vertikal...",
+          chatLine: "Slice klip presisi!"
+        },
+        {
+          id: "qa",
+          roleKey: "qa",
+          isPipelineAgent: true,
+          name: "QA Reviewer",
+          code: "QA-03",
+          emoji: "✅",
+          shirt: "#059669",
+          shirtDark: "#047857",
+          hair: "#451a03",
+          skin: "#fed7aa",
+          deskPos: { u: -4.2, v: -2.0 },
+          chatPos: { u: 1.4, v: 3.8 },
+          cafePos: { u: 3.8, v: 1.4 },
+          musholaPos: { u: -7.6, v: -11.4 },
+          doneLine: "Skor QA 90!",
+          workLine: "Cek durasi & hook...",
+          chatLine: "Approved & mantap!"
+        },
+        {
+          id: "uploader",
+          roleKey: "uploader",
+          isPipelineAgent: true,
+          name: "Uploader",
+          code: "UP-04",
+          emoji: "🚀",
+          shirt: "#d97706",
+          shirtDark: "#b45309",
+          hair: "#881337",
+          skin: "#fde68a",
+          deskPos: { u: -4.2, v: -6.2 },
+          chatPos: { u: 2.8, v: 3.8 },
+          cafePos: { u: 6.0, v: 1.2 },
+          musholaPos: { u: -9.2, v: -11.4 },
+          doneLine: "Siap upload!",
+          workLine: "Susun tagar & judul...",
+          chatLine: "Hashtag sudah rapi!"
+        },
+        // Supporting colleagues for natural movement across lounge, cafe, yard, and mushola
+        {
+          id: "teammate_nina",
+          roleKey: "clipper",
+          isPipelineAgent: false,
+          name: "Nina",
+          code: "ST-05",
+          emoji: "💬",
+          shirt: "#db2777",
+          shirtDark: "#9d174d",
+          hair: "#111827",
+          skin: "#fed7aa",
+          deskPos: { u: 2.2, v: 5.2 },
+          chatPos: { u: -4.6, v: 0.4 },
+          cafePos: { u: 4.6, v: -0.3 },
+          musholaPos: { u: -8.4, v: -10.5 },
+          doneLine: "Diskusi konsep yuk",
+          workLine: "Ngobrol di lounge...",
+          chatLine: "Jadi gimana nih?"
+        },
+        {
+          id: "teammate_bagas",
+          roleKey: "video_creator",
+          isPipelineAgent: false,
+          name: "Bagas",
+          code: "ST-06",
+          emoji: "☕",
+          shirt: "#4f46e5",
+          shirtDark: "#3730a3",
+          hair: "#27272a",
+          skin: "#fde68a",
+          deskPos: { u: 6.4, v: -6.2 },
+          chatPos: { u: 1.4, v: 3.8 },
+          cafePos: { u: 3.2, v: 0.1 },
+          musholaPos: { u: -8.4, v: -11.8 },
+          doneLine: "Kopi hangat ready!",
+          workLine: "Santai di cafe...",
+          chatLine: "Seger abis ngopi!"
+        }
+      ];
+
+      // =========================================================================
+      // 3. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        pipeline: JSON.parse(JSON.stringify(DEFAULT_PIPELINE_DATA)),
+        selectedAgent: "video_creator",
+        drawerOpen: false,
+        paused: false,
+        simSpeed: 1.0,
+        camera: {
+          x: 0,
+          y: 0,
+          zoom: 0.86,
+          targetX: 0,
+          targetY: 0,
+          targetZoom: 0.86
+        },
+        pointer: {
+          dragging: false,
+          moved: false,
+          lastX: 0,
+          lastY: 0,
+          pinchDist: 0
+        },
+        simTime: 0,
+        characters: []
+      };
+
+      function initCharacters() {
+        state.characters = CHARACTER_DEFS.map((def, idx) => {
+          const start = def.deskPos;
+          const initialActivities = ["work", "work", "work", "work", "chat", "cafe"];
+          return {
+            ...def,
+            u: start.u,
+            v: start.v,
+            fromU: start.u,
+            fromV: start.v,
+            toU: start.u,
+            toV: start.v,
+            moveProgress: 1,
+            activity: initialActivities[idx] || "work",
+            activityTimer: 2.8 + idx * 1.35,
+            bubbleText: idx < 4 ? def.doneLine : def.chatLine,
+            bubbleTimer: 4.5,
+            walkPhase: idx * 1.3
+          };
+        });
+      }
+
+      // =========================================================================
+      // 4. DOM REFERENCES & TOAST / INSPECTOR HELPERS
+      // =========================================================================
+      const canvas = document.getElementById("office-canvas");
+      const ctx = canvas.getContext("2d");
+      const toastEl = document.getElementById("toast-banner");
+      const drawerEl = document.getElementById("inspector-drawer");
+
+      let toastTimeout = null;
+      function showToast(msg, isError = false) {
+        toastEl.textContent = msg;
+        toastEl.style.display = "block";
+        toastEl.style.borderColor = isError ? "rgba(248, 113, 113, 0.75)" : "rgba(52, 211, 153, 0.7)";
+        toastEl.style.color = isError ? "#fecaca" : "#d1fae5";
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toastEl.style.display = "none";
+        }, 3600);
+      }
+
+      function getAgentStatus(roleKey) {
+        const raw = state.pipeline?.agents?.[roleKey]?.status || "pending";
+        const s = String(raw).toLowerCase();
+        if (s === "completed" || s === "success" || s === "done") return "completed";
+        if (s === "running" || s === "active" || s === "in_progress") return "running";
+        if (s === "failed" || s === "error") return "failed";
+        return "pending";
+      }
+
+      function getStatusBadgeClass(st) {
+        if (st === "completed") return "badge-completed";
+        if (st === "running") return "badge-running";
+        if (st === "failed") return "badge-failed";
+        return "badge-pending";
+      }
+
+      function getStatusColor(st) {
+        if (st === "completed") return "#34d399";
+        if (st === "running") return "#fbbf24";
+        if (st === "failed") return "#f87171";
+        return "#94a3b8";
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      // =========================================================================
+      // 5. HUD & INSPECTOR RENDERING
+      // =========================================================================
+      function updateHudAndInspector() {
+        const p = state.pipeline || {};
+        const agents = p.agents || {};
+        const roleKeys = ["video_creator", "clipper", "qa", "uploader"];
+
+        const doneCount = roleKeys.filter((k) => getAgentStatus(k) === "completed").length;
+        const qaOut = agents.qa?.output || {};
+        const qaScore = qaOut.score !== undefined ? `${qaOut.score}/100` : "-";
+        const qaApproved = Boolean(qaOut.approved);
+        const clips = Array.isArray(agents.clipper?.output?.clips) ? agents.clipper.output.clips : [];
+
+        document.getElementById("hud-stage-badge").textContent =
+          `STAGE: ${String(p.current_stage || "unknown").toUpperCase()}`;
+        document.getElementById("hud-project-meta").textContent =
+          `${p.project_id || "unknown-project"} • ${p.topic || "Topik tidak tersedia"}`;
+        document.getElementById("hud-qa-score").textContent = qaScore;
+
+        const qaStatusEl = document.getElementById("hud-qa-status");
+        qaStatusEl.textContent = qaApproved ? "APPROVED" : "PENDING QA";
+        qaStatusEl.className = `badge ${qaApproved ? "badge-completed" : "badge-pending"}`;
+
+        document.getElementById("hud-clips-count").textContent = `${clips.length} Klip`;
+        document.getElementById("hud-done-count").textContent = `${doneCount}/${roleKeys.length}`;
+
+        const stripEl = document.getElementById("agent-strip");
+        stripEl.innerHTML = roleKeys
+          .map((key) => {
+            const def = CHARACTER_DEFS.find((c) => c.id === key);
+            const st = getAgentStatus(key);
+            const isSel = state.selectedAgent === key;
+            return `
+              <button
+                type="button"
+                class="agent-pill ${isSel ? "selected" : ""}"
+                data-select-agent="${key}"
+                title="Pilih ${def.name} (${st})"
+              >
+                <span class="status-dot" style="background:${getStatusColor(st)}"></span>
+                <span>${def.emoji}</span>
+                <span>${def.name}</span>
+              </button>
+            `;
+          })
+          .join("");
+
+        stripEl.querySelectorAll("[data-select-agent]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.selectedAgent = btn.getAttribute("data-select-agent");
+            updateHudAndInspector();
+          });
+        });
+
+        const selKey = state.selectedAgent;
+        const selDef = CHARACTER_DEFS.find((c) => c.id === selKey) || CHARACTER_DEFS[0];
+        const selData = agents[selKey] || { status: "pending", output: {}, notes: "-" };
+        const selStatus = getAgentStatus(selKey);
+        const liveChar = state.characters.find((c) => c.id === selKey);
+
+        document.getElementById("inspector-emoji").textContent = selDef.emoji;
+        document.getElementById("inspector-name").textContent = selDef.name;
+        document.getElementById("inspector-sub").textContent = `agents.${selKey} (${selDef.code})`;
+
+        const badgeEl = document.getElementById("inspector-badge");
+        badgeEl.textContent = selData.status || selStatus;
+        badgeEl.className = `badge mono ${getStatusBadgeClass(selStatus)}`;
+
+        const actMap = {
+          work: `Bekerja di meja kayu (${selDef.workLine})`,
+          walk: "Berjalan melewati jalur taman & ruangan",
+          chat: `Ngobrol tim: "${liveChar?.bubbleText || selDef.chatLine}"`,
+          cafe: "Ngopi & rehat di Cafe / Pantry",
+          pray: "Ibadah di Sudut Mushola"
+        };
+        document.getElementById("inspector-activity").textContent =
+          liveChar ? (actMap[liveChar.activity] || liveChar.bubbleText) : selDef.doneLine;
+        document.getElementById("inspector-zone-info").textContent =
+          liveChar ? `Koordinat: (${liveChar.u.toFixed(1)}, ${liveChar.v.toFixed(1)}) • Balon: "${liveChar.bubbleText}"` : "";
+        document.getElementById("inspector-notes").textContent = selData.notes || "-";
+
+        const out = selData.output || {};
+        const roleOutEl = document.getElementById("inspector-role-output");
+
+        if (selKey === "video_creator") {
+          roleOutEl.innerHTML = `
+            <div class="section-box">
+              <div class="section-label">Raw Video Reference</div>
+              <div class="mono" style="font-size:11px;color:#fde68a;">${escapeHtml(out.raw_video_ref || "raw_video_001.mp4")}</div>
+            </div>
+            <div class="section-box">
+              <div class="section-label">Script &amp; Hook Output</div>
+              <div style="font-size:11px;line-height:1.5;white-space:pre-wrap;color:#f8fafc;max-height:190px;overflow:auto;">${escapeHtml(out.script || "")}</div>
+            </div>
+          `;
+        } else if (selKey === "clipper") {
+          const list = Array.isArray(out.clips) ? out.clips : [];
+          roleOutEl.innerHTML = `
+            <div class="section-box">
+              <div class="section-label">Daftar Klip (${list.length})</div>
+              ${list.map((c) => `
+                <div style="padding:8px;margin-top:6px;border-radius:10px;background:rgba(30,41,59,0.75);border:1px solid rgba(148,163,184,0.22);">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                    <strong style="font-size:12px;">${escapeHtml(c.title || c.clip_id)}</strong>
+                    <span class="mono" style="font-size:10px;color:#7dd3fc;">${escapeHtml(c.clip_id || "")}</span>
+                  </div>
+                  <div style="font-size:11px;color:#fde68a;font-style:italic;margin-top:3px;">“${escapeHtml(c.hook || "")}”</div>
+                  <div style="font-size:11px;color:#e2e8f0;margin-top:3px;line-height:1.35;">${escapeHtml(c.summary || "")}</div>
+                </div>
+              `).join("")}
+            </div>
+          `;
+        } else if (selKey === "qa") {
+          const scoreNum = Math.max(0, Math.min(100, Number(out.score ?? 0) || 0));
+          roleOutEl.innerHTML = `
+            <div class="section-box">
+              <div class="section-label">Evaluasi Kualitas (QA)</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:11px;">
+                <span>Approved: <strong class="mono">${out.approved ? "TRUE" : "FALSE"}</strong></span>
+                <span class="mono" style="font-weight:700;color:#6ee7b7;">Score: ${escapeHtml(out.score ?? "-")}/100</span>
+              </div>
+              <div style="height:8px;border-radius:999px;background:rgba(255,255,255,0.12);overflow:hidden;">
+                <div style="height:100%;width:${scoreNum}%;background:linear-gradient(90deg,#10b981,#34d399);"></div>
+              </div>
+            </div>
+          `;
+        } else if (selKey === "uploader") {
+          const pubs = Array.isArray(out.published_urls) ? out.published_urls : [];
+          roleOutEl.innerHTML = `
+            <div class="section-box">
+              <div class="section-label">Metadata &amp; Hashtags (${pubs.length})</div>
+              ${pubs.map((item) => `
+                <div style="padding:8px;margin-top:6px;border-radius:10px;background:rgba(30,41,59,0.75);border:1px solid rgba(148,163,184,0.22);">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                    <strong style="font-size:12px;">${escapeHtml(item.title || item.clip_id)}</strong>
+                    <span class="mono" style="font-size:10px;color:#fcd34d;">${escapeHtml(item.clip_id || "")}</span>
+                  </div>
+                  <div style="margin-top:5px;">
+                    ${(item.hashtags || []).map((t) => `<span class="hashtag-pill mono">${escapeHtml(t)}</span>`).join("")}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          `;
+        }
+
+        document.getElementById("inspector-raw-json").textContent = JSON.stringify(selData, null, 2);
+      }
+
+      // =========================================================================
+      // 6. ACTIVITY SIMULATION ENGINE
+      // =========================================================================
+      const CHAT_PHRASES = [
+        "Jadi gimana nih?",
+        "Naskah aman!",
+        "2 klip siap potong",
+        "Skor QA 90!",
+        "Siap upload!"
+      ];
+
+      function assignNextCharacterActivity(ch) {
+        const st = getAgentStatus(ch.roleKey);
+        const roll = Math.random();
+
+        if (ch.isPipelineAgent && st === "running" && roll < 0.72) {
+          ch.activity = "work";
+          ch.fromU = ch.u;
+          ch.fromV = ch.v;
+          ch.toU = ch.deskPos.u;
+          ch.toV = ch.deskPos.v;
+          ch.moveProgress = 0;
+          ch.activityTimer = 4.2 + Math.random() * 2.2;
+          ch.bubbleText = ch.workLine;
+          ch.bubbleTimer = 4.2;
+          return;
+        }
+
+        if (roll < 0.34) {
+          ch.activity = "chat";
+          ch.fromU = ch.u;
+          ch.fromV = ch.v;
+          ch.toU = ch.chatPos.u + (Math.random() - 0.5) * 0.7;
+          ch.toV = ch.chatPos.v + (Math.random() - 0.5) * 0.7;
+          ch.moveProgress = 0;
+          ch.activityTimer = 4.2 + Math.random() * 2.2;
+          ch.bubbleText = CHAT_PHRASES[Math.floor(Math.random() * CHAT_PHRASES.length)];
+          ch.bubbleTimer = 4.5;
+        } else if (roll < 0.62) {
+          ch.activity = "cafe";
+          ch.fromU = ch.u;
+          ch.fromV = ch.v;
+          ch.toU = ch.cafePos.u + (Math.random() - 0.5) * 0.7;
+          ch.toV = ch.cafePos.v + (Math.random() - 0.5) * 0.7;
+          ch.moveProgress = 0;
+          ch.activityTimer = 4.0 + Math.random() * 2.4;
+          ch.bubbleText = "Ngopi & rehat dulu ☕";
+          ch.bubbleTimer = 3.8;
+        } else if (roll < 0.82) {
+          ch.activity = "pray";
+          ch.fromU = ch.u;
+          ch.fromV = ch.v;
+          ch.toU = ch.musholaPos.u + (Math.random() - 0.5) * 0.5;
+          ch.toV = ch.musholaPos.v + (Math.random() - 0.5) * 0.5;
+          ch.moveProgress = 0;
+          ch.activityTimer = 4.5 + Math.random() * 2.5;
+          ch.bubbleText = "Ibadah & dzikir sejenak 🤲";
+          ch.bubbleTimer = 4.0;
+        } else {
+          ch.activity = "work";
+          ch.fromU = ch.u;
+          ch.fromV = ch.v;
+          ch.toU = ch.deskPos.u;
+          ch.toV = ch.deskPos.v;
+          ch.moveProgress = 0;
+          ch.activityTimer = 4.0 + Math.random() * 2.2;
+          if (ch.roleKey === "qa") {
+            const sc = state.pipeline?.agents?.qa?.output?.score ?? 90;
+            ch.bubbleText = `Skor QA ${sc}!`;
+          } else {
+            ch.bubbleText = ch.doneLine;
+          }
+          ch.bubbleTimer = 4.2;
+        }
+      }
+
+      function stepSimulation(dt) {
+        if (state.paused) return;
+        const scaledDt = dt * state.simSpeed;
+        state.simTime += scaledDt;
+
+        state.camera.x += (state.camera.targetX - state.camera.x) * Math.min(1, dt * 8);
+        state.camera.y += (state.camera.targetY - state.camera.y) * Math.min(1, dt * 8);
+        state.camera.zoom += (state.camera.targetZoom - state.camera.zoom) * Math.min(1, dt * 8);
+
+        for (const ch of state.characters) {
+          ch.walkPhase += scaledDt * 7.5;
+          if (ch.bubbleTimer > 0) ch.bubbleTimer -= scaledDt;
+
+          if (ch.moveProgress < 1) {
+            ch.moveProgress = Math.min(1, ch.moveProgress + scaledDt * 0.42);
+            const t = ch.moveProgress;
+            const smooth = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+            ch.u = ch.fromU + (ch.toU - ch.fromU) * smooth;
+            ch.v = ch.fromV + (ch.toV - ch.fromV) * smooth;
+          } else {
+            ch.activityTimer -= scaledDt;
+            if (ch.activityTimer <= 0) {
+              assignNextCharacterActivity(ch);
+            }
+          }
+        }
+      }
+
+      // =========================================================================
+      // 7. 3D ISOMETRIC FLOORING, EXTERIOR LANDSCAPING & INTERIOR FURNITURE
+      // =========================================================================
+      function shadeHex(hex, percent) {
+        const num = parseInt(hex.replace("#", ""), 16);
+        const amt = Math.round(2.55 * percent);
+        const r = Math.min(255, Math.max(0, (num >> 16) + amt));
+        const g = Math.min(255, Math.max(0, ((num >> 8) & 0x00ff) + amt));
+        const b = Math.min(255, Math.max(0, (num & 0x0000ff) + amt));
+        return `rgb(${r}, ${g}, ${b})`;
+      }
+
+      function drawIsoBox(u1, v1, u2, v2, zBottom, zTop, topColor, leftColor, rightColor, strokeColor = "rgba(15,23,42,0.28)") {
+        const minU = Math.min(u1, u2);
+        const maxU = Math.max(u1, u2);
+        const minV = Math.min(v1, v2);
+        const maxV = Math.max(v1, v2);
+
+        const t0 = worldToIso(minU, minV, zTop);
+        const t1 = worldToIso(maxU, minV, zTop);
+        const t2 = worldToIso(maxU, maxV, zTop);
+        const t3 = worldToIso(minU, maxV, zTop);
+
+        const b1 = worldToIso(maxU, minV, zBottom);
+        const b2 = worldToIso(maxU, maxV, zBottom);
+        const b3 = worldToIso(minU, maxV, zBottom);
+
+        // Left-front face
+        ctx.beginPath();
+        ctx.moveTo(t3.x, t3.y);
+        ctx.lineTo(t2.x, t2.y);
+        ctx.lineTo(b2.x, b2.y);
+        ctx.lineTo(b3.x, b3.y);
+        ctx.closePath();
+        ctx.fillStyle = leftColor;
+        ctx.fill();
+        if (strokeColor) {
+          ctx.strokeStyle = strokeColor;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        // Right-front face
+        ctx.beginPath();
+        ctx.moveTo(t1.x, t1.y);
+        ctx.lineTo(t2.x, t2.y);
+        ctx.lineTo(b2.x, b2.y);
+        ctx.lineTo(b1.x, b1.y);
+        ctx.closePath();
+        ctx.fillStyle = rightColor;
+        ctx.fill();
+        if (strokeColor) {
+          ctx.strokeStyle = strokeColor;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        // Top face
+        ctx.beginPath();
+        ctx.moveTo(t0.x, t0.y);
+        ctx.lineTo(t1.x, t1.y);
+        ctx.lineTo(t2.x, t2.y);
+        ctx.lineTo(t3.x, t3.y);
+        ctx.closePath();
+        ctx.fillStyle = topColor;
+        ctx.fill();
+        if (strokeColor) {
+          ctx.strokeStyle = strokeColor;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+
+      function drawIsoFloorPatch(u1, v1, u2, v2, fillStyle, strokeStyle = "rgba(255,255,255,0.12)") {
+        const p0 = worldToIso(u1, v1, 0.01);
+        const p1 = worldToIso(u2, v1, 0.01);
+        const p2 = worldToIso(u2, v2, 0.01);
+        const p3 = worldToIso(u1, v2, 0.01);
+
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.lineTo(p3.x, p3.y);
+        ctx.closePath();
+        ctx.fillStyle = fillStyle;
+        ctx.fill();
+        if (strokeStyle) {
+          ctx.strokeStyle = strokeStyle;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+
+      // Warm oak wood plank lines for workstation & lounge zones
+      function drawOakWoodFloor(u1, v1, u2, v2) {
+        drawIsoFloorPatch(u1, v1, u2, v2, "#b47b44", "rgba(120, 72, 32, 0.35)");
+        ctx.save();
+        ctx.strokeStyle = "rgba(92, 52, 20, 0.24)";
+        ctx.lineWidth = 1;
+        for (let v = Math.ceil(v1) + 0.5; v < v2; v += 0.8) {
+          const a = worldToIso(u1, v, 0.015);
+          const b = worldToIso(u2, v, 0.015);
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Light marble/tile grid for lobby and glass meeting room
+      function drawLightMarbleFloor(u1, v1, u2, v2) {
+        drawIsoFloorPatch(u1, v1, u2, v2, "#e2e8f0", "rgba(148, 163, 184, 0.35)");
+        ctx.save();
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+        ctx.lineWidth = 1;
+        for (let u = Math.ceil(u1) + 1; u < u2; u += 1.5) {
+          const a = worldToIso(u, v1, 0.015);
+          const b = worldToIso(u, v2, 0.015);
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+        for (let v = Math.ceil(v1) + 1; v < v2; v += 1.5) {
+          const a = worldToIso(u1, v, 0.015);
+          const b = worldToIso(u2, v, 0.015);
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Terracotta / stone pavers for cafe/pantry and outdoor walkways
+      function drawTerracottaStoneFloor(u1, v1, u2, v2, baseFill = "#c26d4a", lineColor = "rgba(124, 45, 18, 0.28)") {
+        drawIsoFloorPatch(u1, v1, u2, v2, baseFill, lineColor);
+        ctx.save();
+        ctx.strokeStyle = lineColor;
+        ctx.lineWidth = 1;
+        for (let u = Math.ceil(u1) + 1; u < u2; u += 1.2) {
+          const a = worldToIso(u, v1, 0.015);
+          const b = worldToIso(u, v2, 0.015);
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawGlassWall(u1, v1, u2, v2, height = 2.3) {
+        const a0 = worldToIso(u1, v1, 0);
+        const a1 = worldToIso(u2, v2, 0);
+        const b1 = worldToIso(u2, v2, height);
+        const b0 = worldToIso(u1, v1, height);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(a0.x, a0.y);
+        ctx.lineTo(a1.x, a1.y);
+        ctx.lineTo(b1.x, b1.y);
+        ctx.lineTo(b0.x, b0.y);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(186, 230, 253, 0.2)";
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(226, 232, 240, 0.72)";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Layered exterior tree with trunk & lush 3D canopy clusters
+      function drawExteriorTree(u, v, scale = 1.0, swaySeed = 0) {
+        const pt = worldToIso(u, v, 0);
+        const sway = !state.paused ? Math.sin(state.simTime * 1.4 + swaySeed) * 1.4 : 0;
+
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.scale(scale, scale);
+
+        // Ground shadow
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 16 * scale, 8 * scale, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(15, 23, 42, 0.28)";
+        ctx.fill();
+
+        // Trunk
+        ctx.fillStyle = "#6b3e26";
+        ctx.fillRect(-3.5, -20, 7, 20);
+        ctx.fillStyle = "#4a2917";
+        ctx.fillRect(0, -20, 3.5, 20);
+
+        // Layered canopy puffs (back -> mid -> highlight)
+        const clusters = [
+          { dx: -9 + sway * 0.6, dy: -26, r: 12, col: "#15803d" },
+          { dx: 9 + sway * 0.6, dy: -25, r: 11.5, col: "#166534" },
+          { dx: 0 + sway, dy: -34, r: 14, col: "#16a34a" },
+          { dx: -5 + sway, dy: -21, r: 10.5, col: "#22c55e" },
+          { dx: 5 + sway, dy: -22, r: 10, col: "#15803d" },
+          { dx: 2 + sway * 1.1, dy: -38, r: 9.5, col: "#4ade80" }
+        ];
+
+        for (const c of clusters) {
+          ctx.beginPath();
+          ctx.arc(c.dx, c.dy, c.r, 0, Math.PI * 2);
+          ctx.fillStyle = c.col;
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      // Exterior shrub / hedge cluster
+      function drawExteriorShrub(u, v, scale = 1.0) {
+        const pt = worldToIso(u, v, 0);
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.scale(scale, scale);
+
+        ctx.beginPath();
+        ctx.ellipse(0, 1, 10, 5, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(0,0,0,0.22)";
+        ctx.fill();
+
+        const puffs = [
+          { dx: -5, dy: -7, r: 7, col: "#15803d" },
+          { dx: 5, dy: -7, r: 6.5, col: "#166534" },
+          { dx: 0, dy: -10, r: 8, col: "#22c55e" }
+        ];
+        for (const p of puffs) {
+          ctx.beginPath();
+          ctx.arc(p.dx, p.dy, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.col;
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Potted indoor accent plant
+      function drawPottedPlant(u, v, scale = 0.85) {
+        drawIsoBox(u - 0.25, v - 0.25, u + 0.25, v + 0.25, 0, 0.35, "#b45309", "#92400e", "#451a03", null);
+        const pt = worldToIso(u, v, 0.35);
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.scale(scale, scale);
+        ctx.beginPath();
+        ctx.arc(-4, -5, 6, 0, Math.PI * 2);
+        ctx.arc(4, -5, 5.5, 0, Math.PI * 2);
+        ctx.arc(0, -9, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#16a34a";
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Perimeter garden fence post & rail
+      function drawFenceSegment(u1, v1, u2, v2, height = 0.85) {
+        const a0 = worldToIso(u1, v1, 0);
+        const a1 = worldToIso(u2, v2, 0);
+        const b1 = worldToIso(u2, v2, height);
+        const b0 = worldToIso(u1, v1, height);
+
+        ctx.save();
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(b0.x, b0.y);
+        ctx.lineTo(b1.x, b1.y);
+        ctx.stroke();
+
+        // Fence posts
+        for (const pt of [a0, a1]) {
+          ctx.strokeStyle = "#94a3b8";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(pt.x, pt.y);
+          ctx.lineTo(pt.x, pt.y - height * Z_SCALE);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawRollingChair(u, v, seatColor = "#334155") {
+        drawIsoBox(u - 0.36, v - 0.36, u + 0.36, v + 0.36, 0.25, 0.55, seatColor, "#1e293b", "#0f172a", null);
+        const base = worldToIso(u, v, 0);
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(base.x, base.y);
+        ctx.lineTo(base.x, base.y - 6);
+        ctx.stroke();
+      }
+
+      function drawWorkstationFurniture(u, v, screenAccent = "#38bdf8", chairColor = "#334155") {
+        // Oak desk top & side leg supports
+        drawIsoBox(u - 1.15, v - 0.65, u + 1.15, v + 0.65, 0, 0.82, "#d99b52", "#b47b44", "#854d0e");
+        drawIsoBox(u - 1.05, v - 0.55, u - 0.88, v + 0.55, 0, 0.78, "#475569", "#334155", "#1e293b", null);
+        drawIsoBox(u + 0.88, v - 0.55, u + 1.05, v + 0.55, 0, 0.78, "#475569", "#334155", "#1e293b", null);
+
+        // Rolling chair right beside desk
+        drawRollingChair(u, v + 1.05, chairColor);
+
+        // Dual monitors, desk lamp, keyboard & mouse on desk
+        const m1 = worldToIso(u - 0.45, v - 0.22, 0.82);
+        const m2 = worldToIso(u + 0.45, v - 0.22, 0.82);
+        const kb = worldToIso(u - 0.08, v + 0.2, 0.84);
+        const lamp = worldToIso(u + 0.92, v - 0.25, 0.82);
+
+        const drawScreen = (pt, glow) => {
+          ctx.save();
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(pt.x - 10, pt.y - 13, 20, 12);
+          ctx.fillStyle = glow;
+          ctx.fillRect(pt.x - 8.5, pt.y - 11.5, 17, 9);
+          ctx.fillStyle = "#475569";
+          ctx.fillRect(pt.x - 2, pt.y - 1, 4, 2);
+          ctx.restore();
+        };
+
+        drawScreen(m1, screenAccent);
+        drawScreen(m2, "#fb7185");
+
+        // Desk lamp arc
+        ctx.save();
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(lamp.x, lamp.y);
+        ctx.lineTo(lamp.x, lamp.y - 11);
+        ctx.lineTo(lamp.x - 6, lamp.y - 13);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(lamp.x - 6, lamp.y - 12, 3, 0, Math.PI * 2);
+        ctx.fillStyle = "#fde68a";
+        ctx.fill();
+        ctx.restore();
+
+        // Keyboard + mouse pad
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(kb.x - 7, kb.y - 2, 14, 4);
+        ctx.fillStyle = "#64748b";
+        ctx.fillRect(kb.x + 10, kb.y - 1.5, 3.5, 3);
+      }
+
+      function drawZoneBadge(u, v, label, bgColor = "rgba(15, 23, 42, 0.82)", textColor = "#f8fafc") {
+        const pt = worldToIso(u, v, 0.05);
+        ctx.save();
+        ctx.font = "700 9px system-ui, sans-serif";
+        const w = ctx.measureText(label).width + 14;
+        ctx.fillStyle = bgColor;
+        ctx.beginPath();
+        ctx.roundRect(pt.x - w * 0.5, pt.y - 8, w, 16, 8);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.22)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = textColor;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, pt.x, pt.y);
+        ctx.restore();
+      }
+
+      function drawCampusAndInterior() {
+        // -----------------------------------------------------------------------
+        // A. EXTERIOR YARD & LUSH GRASS GROUNDS
+        // -----------------------------------------------------------------------
+        drawIsoBox(-15.5, -15.5, 15.5, 15.5, -1.0, 0, "#3f8f3b", "#2d6e2a", "#1e4d1c", "rgba(22, 101, 52, 0.45)");
+
+        // Secondary lawn tone accents across front & side yard
+        drawIsoFloorPatch(-15.0, -15.0, -11.6, 15.0, "#358032", null);
+        drawIsoFloorPatch(-15.0, 11.6, 15.0, 15.0, "#358032", null);
+        drawIsoFloorPatch(11.6, -15.0, 15.0, 15.0, "#358032", null);
+
+        // Garden stone pathways connecting front gate -> lobby/cafe/pool
+        drawTerracottaStoneFloor(-1.5, 11.6, 2.2, 15.0, "#cbd5e1", "rgba(100,116,139,0.35)");
+        drawTerracottaStoneFloor(11.6, -8.5, 14.2, -5.5, "#cbd5e1", "rgba(100,116,139,0.35)");
+
+        // Perimeter garden fences
+        drawFenceSegment(-15.2, -15.2, -15.2, 15.2, 0.8);
+        drawFenceSegment(-15.2, 15.2, 15.2, 15.2, 0.8);
+        drawFenceSegment(15.2, -15.2, 15.2, 15.2, 0.8);
+        drawFenceSegment(-15.2, -15.2, 15.2, -15.2, 0.8);
+
+        // -----------------------------------------------------------------------
+        // B. DISTINCT INTERIOR ARCHITECTURAL FLOORING PER ZONE
+        // -----------------------------------------------------------------------
+        // 1. Workstations Zone (Warm Oak Wood Planks)
+        drawOakWoodFloor(-11.4, -8.0, -1.5, 2.0);
+
+        // 2. Glass Meeting Room (Light Marble / Tile)
+        drawLightMarbleFloor(-11.4, 2.4, -1.5, 11.4);
+
+        // 3. Lobby & Camera Studio (Light Marble / Tile)
+        drawLightMarbleFloor(-1.1, 2.4, 11.4, 11.4);
+
+        // 4. Cafe, Pantry & Lounge (Terracotta / Stone)
+        drawTerracottaStoneFloor(-1.1, -3.4, 11.4, 2.0, "#c8714d", "rgba(124, 45, 18, 0.25)");
+
+        // 5. Outdoor Pool Deck & Turquoise Pool
+        drawTerracottaStoneFloor(-1.1, -11.4, 11.4, -3.8, "#d6b485", "rgba(120, 83, 42, 0.28)");
+        drawIsoFloorPatch(1.6, -10.2, 9.6, -4.9, "#06b6d4", "rgba(224, 242, 254, 0.75)");
+        const rippleShift = Math.sin(state.simTime * 2.2) * 0.35;
+        drawIsoFloorPatch(
+          2.6 + rippleShift * 0.25,
+          -9.1,
+          8.5 + rippleShift * 0.25,
+          -6.0,
+          "rgba(165, 243, 252, 0.34)",
+          null
+        );
+        // Pool ladder rails on deck edge
+        const ladderPt = worldToIso(5.6, -4.9, 0);
+        ctx.save();
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(ladderPt.x - 5, ladderPt.y);
+        ctx.lineTo(ladderPt.x - 5, ladderPt.y - 11);
+        ctx.moveTo(ladderPt.x + 5, ladderPt.y);
+        ctx.lineTo(ladderPt.x + 5, ladderPt.y - 11);
+        ctx.stroke();
+        ctx.restore();
+
+        // 6. Prayer / Mushola Corner (Warm Carpet & Mihrab Accent)
+        drawIsoFloorPatch(-11.4, -11.4, -1.5, -8.4, "#1e6b52", "rgba(167, 243, 208, 0.4)");
+        drawIsoFloorPatch(-10.8, -11.0, -7.2, -8.8, "#991b1b", "rgba(253, 224, 71, 0.55)");
+
+        // -----------------------------------------------------------------------
+        // C. RICH INTERIOR FURNITURE PER ZONE
+        // -----------------------------------------------------------------------
+        // Workstations: 4 Dual-Monitor Desks + Rolling Chairs + Side Cabinets + Potted Plants
+        drawWorkstationFurniture(-8.6, -2.0, "#fb7185", "#be123c");
+        drawWorkstationFurniture(-8.6, -6.2, "#38bdf8", "#0369a1");
+        drawWorkstationFurniture(-4.2, -2.0, "#34d399", "#047857");
+        drawWorkstationFurniture(-4.2, -6.2, "#fbbf24", "#b45309");
+        drawIsoBox(-11.1, -7.7, -10.3, -6.5, 0, 0.72, "#78350f", "#451a03", "#290f02");
+        drawIsoBox(-11.1, -3.5, -10.3, -2.3, 0, 0.72, "#78350f", "#451a03", "#290f02");
+        drawPottedPlant(-10.8, -7.9, 0.9);
+        drawPottedPlant(-2.0, -7.5, 0.85);
+
+        // Lounge area inside work/cafe boundary: Sofas, Side Accent & Coffee Tables
+        drawIsoBox(-11.0, -0.4, -9.8, 1.6, 0, 0.75, "#e11d48", "#9f1239", "#4c0519");
+        drawIsoBox(-10.8, 1.4, -8.6, 1.9, 0, 0.68, "#be123c", "#881337", "#4c0519");
+        drawIsoBox(-9.1, -0.1, -8.2, 1.1, 0, 0.45, "#92400e", "#78350f", "#451a03");
+        drawPottedPlant(-10.8, 1.6, 0.85);
+
+        // Glass Meeting Room: Long Conference Table, Surrounding Chairs & Wall Display
+        drawIsoBox(-8.6, 5.2, -4.6, 8.6, 0, 0.85, "#92400e", "#78350f", "#451a03");
+        drawRollingChair(-9.2, 5.8, "#1e293b");
+        drawRollingChair(-9.2, 7.8, "#1e293b");
+        drawRollingChair(-4.0, 5.8, "#1e293b");
+        drawRollingChair(-4.0, 7.8, "#1e293b");
+        drawRollingChair(-6.6, 4.6, "#1e293b");
+        drawRollingChair(-6.6, 9.2, "#1e293b");
+        // Wall presentation display inside meeting room
+        const dispPt = worldToIso(-6.6, 11.1, 1.2);
+        ctx.save();
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(dispPt.x - 18, dispPt.y - 12, 36, 18);
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(dispPt.x - 15.5, dispPt.y - 9.5, 31, 13);
+        ctx.restore();
+
+        // Lobby: Reception Desk, Waiting Sofas, Coffee Table, Welcome Rug & Studio Camera Rig
+        drawIsoBox(2.2, 7.2, 5.8, 8.4, 0, 0.95, "#0f172a", "#1e293b", "#090d16");
+        drawIsoBox(0.2, 4.4, 1.2, 6.6, 0, 0.72, "#475569", "#334155", "#1e293b");
+        drawIsoBox(1.5, 4.8, 2.3, 6.2, 0, 0.42, "#92400e", "#78350f", "#451a03");
+        drawIsoFloorPatch(2.4, 8.8, 5.6, 10.6, "#be123c", "rgba(254, 205, 211, 0.4)");
+        drawPottedPlant(0.5, 10.7, 0.95);
+        drawPottedPlant(10.6, 10.7, 0.95);
+        const camPt = worldToIso(8.8, 8.8, 0);
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(camPt.x, camPt.y);
+        ctx.lineTo(camPt.x, camPt.y - 22);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(camPt.x, camPt.y - 24, 7, 0, Math.PI * 2);
+        ctx.strokeStyle = "#38bdf8";
+        ctx.stroke();
+
+        // Cafe / Pantry: Bar Counter, Shelves, Refrigerators & Round Cafe Tables + Chairs
+        drawIsoBox(7.2, -2.8, 10.6, 1.2, 0, 0.95, "#b45309", "#92400e", "#451a03");
+        // Refrigerators & storage shelves along back wall
+        drawIsoBox(8.6, -3.2, 10.8, -2.5, 0, 1.85, "#e2e8f0", "#94a3b8", "#64748b");
+        drawIsoBox(5.2, -3.2, 7.4, -2.6, 0, 1.55, "#92400e", "#78350f", "#451a03");
+        // Round cafe tables + chairs
+        drawIsoBox(1.4, -2.2, 2.5, -1.1, 0, 0.72, "#d97706", "#92400e", "#451a03");
+        drawRollingChair(1.9, -2.6, "#78350f");
+        drawRollingChair(1.9, -0.7, "#78350f");
+        drawIsoBox(1.4, 0.2, 2.5, 1.3, 0, 0.72, "#d97706", "#92400e", "#451a03");
+        drawRollingChair(1.9, -0.2, "#78350f");
+        drawRollingChair(1.9, 1.7, "#78350f");
+
+        // Pool Deck: Sun Loungers, Parasol & Deck Railings
+        drawIsoBox(2.2, -11.2, 4.4, -10.5, 0, 0.24, "#f8fafc", "#cbd5e1", "#94a3b8");
+        drawIsoBox(5.6, -11.2, 7.8, -10.5, 0, 0.24, "#f8fafc", "#cbd5e1", "#94a3b8");
+        drawFenceSegment(-1.1, -11.4, 11.4, -11.4, 0.65);
+        drawFenceSegment(11.4, -11.4, 11.4, -3.8, 0.65);
+        const umbPt = worldToIso(5.0, -10.9, 0);
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(umbPt.x, umbPt.y);
+        ctx.lineTo(umbPt.x, umbPt.y - 22);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(umbPt.x, umbPt.y - 22, 15, 7.5, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "#e11d48";
+        ctx.fill();
+
+        // Mushola: Mihrab Arch, Prayer Mats, Rack & Divider
+        drawIsoBox(-11.3, -11.1, -10.7, -9.2, 0, 2.1, "#047857", "#065f46", "#022c22");
+        drawIsoBox(-3.2, -11.2, -2.2, -10.6, 0, 1.25, "#92400e", "#78350f", "#451a03");
+        drawIsoBox(-5.4, -8.5, -2.0, -8.35, 0, 1.35, "#0f766e", "#115e59", "#134e4a");
+        drawIsoFloorPatch(-10.3, -10.6, -9.3, -9.8, "#fde68a", "#d97706");
+        drawIsoFloorPatch(-10.3, -9.6, -9.3, -8.8, "#fde68a", "#d97706");
+
+        // Glass Partition Walls
+        drawGlassWall(-1.3, 2.4, -1.3, 11.4, 2.2);
+        drawGlassWall(-11.4, 2.4, -1.3, 2.4, 2.2);
+
+        // -----------------------------------------------------------------------
+        // D. DENSE EXTERIOR TREES & SHRUBS ACROSS YARD
+        // -----------------------------------------------------------------------
+        const trees = [
+          { u: -13.6, v: -13.2, s: 1.2, seed: 0.2 },
+          { u: -13.5, v: -6.5, s: 1.05, seed: 1.1 },
+          { u: -13.6, v: 0.5, s: 1.25, seed: 2.0 },
+          { u: -13.5, v: 7.5, s: 1.1, seed: 2.9 },
+          { u: -13.4, v: 13.4, s: 1.2, seed: 3.7 },
+          { u: -6.5, v: 13.5, s: 1.15, seed: 0.8 },
+          { u: 4.5, v: 13.5, s: 1.2, seed: 1.6 },
+          { u: 13.5, v: 13.4, s: 1.25, seed: 2.4 },
+          { u: 13.6, v: 6.5, s: 1.1, seed: 3.2 },
+          { u: 13.5, v: 0.0, s: 1.2, seed: 4.1 },
+          { u: 13.5, v: -13.2, s: 1.25, seed: 4.8 },
+          { u: -6.5, v: -13.5, s: 1.1, seed: 5.4 },
+          { u: 5.5, v: -13.5, s: 1.15, seed: 6.1 }
+        ];
+        for (const t of trees) {
+          drawExteriorTree(t.u, t.v, t.s, t.seed);
+        }
+
+        const shrubs = [
+          { u: -12.6, v: -9.8, s: 1.0 },
+          { u: -12.6, v: -3.2, s: 1.1 },
+          { u: -12.6, v: 4.2, s: 1.0 },
+          { u: -12.6, v: 10.5, s: 1.15 },
+          { u: -2.8, v: 12.6, s: 1.0 },
+          { u: 8.8, v: 12.6, s: 1.05 },
+          { u: 12.6, v: 9.8, s: 1.0 },
+          { u: 12.6, v: 3.2, s: 1.1 },
+          { u: 12.6, v: -2.2, s: 1.0 },
+          { u: 12.6, v: -10.8, s: 1.1 },
+          { u: -2.5, v: -12.6, s: 1.0 },
+          { u: 9.5, v: -12.6, s: 1.05 }
+        ];
+        for (const sh of shrubs) {
+          drawExteriorShrub(sh.u, sh.v, sh.s);
+        }
+
+        // Subtle zone labels
+        drawZoneBadge(-6.4, -7.4, "WORKSTATIONS");
+        drawZoneBadge(-6.4, 10.6, "MEETING ROOM");
+        drawZoneBadge(6.4, 10.6, "LOBBY & STUDIO");
+        drawZoneBadge(5.2, -3.0, "CAFE & PANTRY");
+        drawZoneBadge(5.6, -4.3, "POOL DECK", "rgba(2, 132, 199, 0.85)");
+        drawZoneBadge(-6.4, -10.9, "MUSHOLA", "rgba(6, 95, 70, 0.88)");
+      }
+
+      function drawCharacter3D(ch) {
+        const pt = worldToIso(ch.u, ch.v, 0);
+        const isMoving = ch.moveProgress < 1 && !state.paused;
+        const bob = isMoving
+          ? Math.abs(Math.sin(ch.walkPhase)) * 4.5
+          : (state.paused ? 0 : Math.sin(state.simTime * 3 + ch.walkPhase) * 1.4);
+        const swing = isMoving ? Math.sin(ch.walkPhase) * 5 : 0;
+
+        const st = getAgentStatus(ch.roleKey);
+        const isSelected = state.selectedAgent === ch.id;
+
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+
+        if (isSelected) {
+          ctx.beginPath();
+          ctx.ellipse(0, 2, 16, 8.5, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = "#fb7185";
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+        }
+
+        // Shadow
+        ctx.beginPath();
+        ctx.ellipse(0, 1, 10, 5.2, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.36)";
+        ctx.fill();
+
+        ctx.translate(0, -bob);
+
+        // Legs
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-3.5, -7);
+        ctx.lineTo(-3.5 + swing * 0.5, 0);
+        ctx.moveTo(3.5, -7);
+        ctx.lineTo(3.5 - swing * 0.5, 0);
+        ctx.stroke();
+
+        // Torso
+        ctx.beginPath();
+        ctx.roundRect(-7.5, -20, 15, 14, 5);
+        ctx.fillStyle = ch.shirt;
+        ctx.fill();
+        ctx.strokeStyle = ch.shirtDark;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Arms
+        ctx.strokeStyle = ch.skin;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        if (ch.activity === "pray") {
+          ctx.moveTo(-7, -17);
+          ctx.lineTo(-3, -24);
+          ctx.moveTo(7, -17);
+          ctx.lineTo(3, -24);
+        } else {
+          const typeJitter = !state.paused && ch.activity === "work" ? Math.sin(state.simTime * 18) * 1.8 : 0;
+          ctx.moveTo(-7.5, -17);
+          ctx.lineTo(-10, -11 + typeJitter);
+          ctx.moveTo(7.5, -17);
+          ctx.lineTo(10, -11 - typeJitter);
+        }
+        ctx.stroke();
+
+        // Head
+        ctx.beginPath();
+        ctx.arc(0, -27, 7.5, 0, Math.PI * 2);
+        ctx.fillStyle = ch.skin;
+        ctx.fill();
+        ctx.strokeStyle = shadeHex(ch.skin, -18);
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Hair
+        ctx.beginPath();
+        ctx.arc(0, -29, 7.6, Math.PI, 0);
+        ctx.fillStyle = ch.hair;
+        ctx.fill();
+
+        // Eyes
+        const blink = !state.paused && Math.sin(state.simTime * 2.1 + ch.walkPhase) > 0.97;
+        ctx.fillStyle = "#09090b";
+        if (blink) {
+          ctx.fillRect(-4.2, -26.5, 2.4, 1);
+          ctx.fillRect(1.8, -26.5, 2.4, 1);
+        } else {
+          ctx.beginPath();
+          ctx.arc(-3, -26.5, 1.25, 0, Math.PI * 2);
+          ctx.arc(3, -26.5, 1.25, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Status indicator dot
+        ctx.beginPath();
+        ctx.arc(0, -40, 4, 0, Math.PI * 2);
+        ctx.fillStyle = getStatusColor(st);
+        ctx.fill();
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        // Nameplate pill
+        const label = `${ch.emoji} ${ch.name}`;
+        ctx.font = "600 9.5px system-ui, sans-serif";
+        const tw = ctx.measureText(label).width + 12;
+        ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+        ctx.beginPath();
+        ctx.roundRect(-tw * 0.5, 5, tw, 15, 7);
+        ctx.fill();
+        ctx.strokeStyle = isSelected ? "#fb7185" : "rgba(148, 163, 184, 0.4)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, 0, 12.5);
+
+        // Floating speech bubble
+        if (ch.bubbleTimer > 0 || isSelected) {
+          const text = ch.bubbleText || ch.doneLine;
+          ctx.font = "700 9.5px system-ui, sans-serif";
+          const bw = Math.min(176, ctx.measureText(text).width + 14);
+          const bh = 18;
+          const by = -64;
+
+          ctx.fillStyle = "rgba(248, 250, 252, 0.96)";
+          ctx.beginPath();
+          ctx.roundRect(-bw * 0.5, by, bw, bh, 9);
+          ctx.fill();
+          ctx.strokeStyle = "#e11d48";
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(-4, by + bh);
+          ctx.lineTo(0, by + bh + 5);
+          ctx.lineTo(4, by + bh);
+          ctx.closePath();
+          ctx.fillStyle = "rgba(248, 250, 252, 0.96)";
+          ctx.fill();
+
+          ctx.fillStyle = "#0f172a";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(text, 0, by + bh * 0.5 + 0.5);
+        }
+
+        ctx.restore();
+      }
+
+      function renderScene() {
+        const dpr = window.devicePixelRatio || 1;
+        const w = canvas.clientWidth || window.innerWidth;
+        const h = canvas.clientHeight || window.innerHeight;
+
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+        }
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.translate(w * 0.5 + state.camera.x, h * 0.52 + state.camera.y);
+        ctx.scale(state.camera.zoom, state.camera.zoom);
+
+        drawCampusAndInterior();
+
+        const sortedChars = [...state.characters].sort((a, b) => (a.u + a.v) - (b.u + b.v));
+        for (const ch of sortedChars) {
+          drawCharacter3D(ch);
+        }
+
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 8. CAMERA CONTROLS, CLICK SELECTION & JSON FILE LOADER
+      // =========================================================================
+      function screenToWorld(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const sx = clientX - rect.left;
+        const sy = clientY - rect.top;
+        const wx = (sx - (rect.width * 0.5 + state.camera.x)) / state.camera.zoom;
+        const wy = (sy - (rect.height * 0.52 + state.camera.y)) / state.camera.zoom;
+        return { wx, wy };
+      }
+
+      function focusSelectedAgent() {
+        const ch = state.characters.find((c) => c.id === state.selectedAgent);
+        if (!ch) return;
+        const pt = worldToIso(ch.u, ch.v, 0);
+        state.camera.targetX = -pt.x * 1.25;
+        state.camera.targetY = -pt.y * 1.25;
+        state.camera.targetZoom = 1.35;
+      }
+
+      function resetCameraView() {
+        state.camera.targetX = 0;
+        state.camera.targetY = 0;
+        state.camera.targetZoom = 0.86;
+      }
+
+      canvas.addEventListener("mousedown", (e) => {
+        state.pointer.dragging = true;
+        state.pointer.moved = false;
+        state.pointer.lastX = e.clientX;
+        state.pointer.lastY = e.clientY;
+        canvas.classList.add("dragging");
+      });
+
+      window.addEventListener("mousemove", (e) => {
+        if (!state.pointer.dragging) return;
+        const dx = e.clientX - state.pointer.lastX;
+        const dy = e.clientY - state.pointer.lastY;
+        if (Math.hypot(dx, dy) > 4) state.pointer.moved = true;
+        state.camera.targetX += dx;
+        state.camera.targetY += dy;
+        state.pointer.lastX = e.clientX;
+        state.pointer.lastY = e.clientY;
+      });
+
+      window.addEventListener("mouseup", (e) => {
+        if (!state.pointer.dragging) return;
+        state.pointer.dragging = false;
+        canvas.classList.remove("dragging");
+
+        if (!state.pointer.moved) {
+          const { wx, wy } = screenToWorld(e.clientX, e.clientY);
+          let hitAgent = null;
+          for (const ch of state.characters) {
+            if (!ch.isPipelineAgent) continue;
+            const pt = worldToIso(ch.u, ch.v, 0);
+            if (Math.hypot(wx - pt.x, wy - (pt.y - 16)) <= 26) {
+              hitAgent = ch.id;
+              break;
+            }
+          }
+          if (hitAgent) {
+            state.selectedAgent = hitAgent;
+            updateHudAndInspector();
+          }
+        }
+      });
+
+      canvas.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          const factor = e.deltaY < 0 ? 1.1 : 0.9;
+          state.camera.targetZoom = Math.max(0.55, Math.min(2.1, state.camera.targetZoom * factor));
+        },
+        { passive: false }
+      );
+
+      canvas.addEventListener(
+        "touchstart",
+        (e) => {
+          if (e.touches.length === 1) {
+            state.pointer.dragging = true;
+            state.pointer.moved = false;
+            state.pointer.lastX = e.touches[0].clientX;
+            state.pointer.lastY = e.touches[0].clientY;
+          } else if (e.touches.length === 2) {
+            state.pointer.pinchDist = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+          }
+        },
+        { passive: false }
+      );
+
+      canvas.addEventListener(
+        "touchmove",
+        (e) => {
+          e.preventDefault();
+          if (e.touches.length === 1 && state.pointer.dragging) {
+            const dx = e.touches[0].clientX - state.pointer.lastX;
+            const dy = e.touches[0].clientY - state.pointer.lastY;
+            if (Math.hypot(dx, dy) > 4) state.pointer.moved = true;
+            state.camera.targetX += dx;
+            state.camera.targetY += dy;
+            state.pointer.lastX = e.touches[0].clientX;
+            state.pointer.lastY = e.touches[0].clientY;
+          } else if (e.touches.length === 2) {
+            const dist = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+            if (state.pointer.pinchDist > 0) {
+              const ratio = dist / state.pointer.pinchDist;
+              state.camera.targetZoom = Math.max(0.55, Math.min(2.1, state.camera.targetZoom * ratio));
+            }
+            state.pointer.pinchDist = dist;
+          }
+        },
+        { passive: false }
+      );
+
+      canvas.addEventListener("touchend", () => {
+        state.pointer.dragging = false;
+        state.pointer.pinchDist = 0;
+      });
+
+      // Controls
+      document.getElementById("btn-play-pause").addEventListener("click", () => {
+        state.paused = !state.paused;
+        const btn = document.getElementById("btn-play-pause");
+        document.getElementById("play-pause-icon").textContent = state.paused ? "▶️" : "⏸️";
+        document.getElementById("play-pause-label").textContent = state.paused ? "Jeda" : "Jalan";
+        btn.classList.toggle("active-toggle", !state.paused);
+      });
+
+      const speeds = [0.5, 1.0, 2.0];
+      let speedIdx = 1;
+      document.getElementById("btn-speed").addEventListener("click", () => {
+        speedIdx = (speedIdx + 1) % speeds.length;
+        state.simSpeed = speeds[speedIdx];
+        document.getElementById("speed-label").textContent = `${state.simSpeed.toFixed(1)}x`;
+      });
+
+      document.getElementById("btn-cam-overview").addEventListener("click", resetCameraView);
+      document.getElementById("btn-cam-focus").addEventListener("click", focusSelectedAgent);
+      document.getElementById("btn-zoom-in").addEventListener("click", () => {
+        state.camera.targetZoom = Math.min(2.1, state.camera.targetZoom * 1.15);
+      });
+      document.getElementById("btn-zoom-out").addEventListener("click", () => {
+        state.camera.targetZoom = Math.max(0.55, state.camera.targetZoom / 1.15);
+      });
+      document.getElementById("btn-reset-view").addEventListener("click", resetCameraView);
+
+      function setDrawerOpen(open) {
+        state.drawerOpen = open;
+        drawerEl.classList.toggle("collapsed", !open);
+      }
+
+      document.getElementById("btn-toggle-drawer").addEventListener("click", () => {
+        setDrawerOpen(!state.drawerOpen);
+      });
+      document.getElementById("btn-close-drawer").addEventListener("click", () => {
+        setDrawerOpen(false);
+      });
+
+      // JSON File & Drag-and-Drop Loading
+      function applyPipelineJsonText(rawText, label = "pipeline_status.json") {
+        try {
+          const parsed = JSON.parse(rawText);
+          if (!parsed || typeof parsed !== "object" || !parsed.agents || typeof parsed.agents !== "object") {
+            throw new Error("Struktur JSON tidak memiliki properti 'agents'.");
+          }
+          state.pipeline = parsed;
+          document.getElementById("loaded-file-name").textContent = label;
+          updateHudAndInspector();
+          showToast(`Memuat ${label} (${parsed.project_id || "pipeline"})`);
+        } catch (err) {
+          showToast(`Gagal memuat JSON: ${err.message}`, true);
+        }
+      }
+
+      document.getElementById("file-input-json").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => applyPipelineJsonText(String(ev.target?.result || ""), file.name);
+        reader.onerror = () => showToast("Gagal membaca file JSON.", true);
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+
+      document.getElementById("btn-load-sample").addEventListener("click", () => {
+        state.pipeline = JSON.parse(JSON.stringify(DEFAULT_PIPELINE_DATA));
+        document.getElementById("loaded-file-name").textContent = "default (konten-20261126-175927)";
+        updateHudAndInspector();
+        showToast("Memuat data sample pipeline_status.json");
+      });
+
+      const dropZone = document.getElementById("drop-zone");
+      ["dragenter", "dragover"].forEach((evName) => {
+        dropZone.addEventListener(evName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.add("drag-over");
+        });
+      });
+      ["dragleave", "drop"].forEach((evName) => {
+        dropZone.addEventListener(evName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.remove("drag-over");
+        });
+      });
+      dropZone.addEventListener("drop", (e) => {
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files.length > 0) {
+          const file = files[0];
+          const reader = new FileReader();
+          reader.onload = (ev) => applyPipelineJsonText(String(ev.target?.result || ""), file.name);
+          reader.readAsText(file);
+        }
+      });
+
+      // =========================================================================
+      // 9. MAIN ANIMATION LOOP
+      // =========================================================================
+      let lastTimestamp = performance.now();
+      function frame(now) {
+        const dt = Math.min(0.05, (now - lastTimestamp) / 1000);
+        lastTimestamp = now;
+        stepSimulation(dt);
+        renderScene();
+        requestAnimationFrame(frame);
+      }
+
+      initCharacters();
+      updateHudAndInspector();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
