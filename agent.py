@@ -128,3 +128,7 @@ if __name__ == "__main__":
     if not topik:
         raise RuntimeError(
             "AGENT_TOPIC belum diisi. Tambahkan secret AGENT_TOPIC di GitHub Secrets."
+        )
+
+    hasil_konten = jalankan_agen(topik)
+    buat_dan_simpan_status(topik, hasil_konten)
