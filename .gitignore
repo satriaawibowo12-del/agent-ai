@@ -1,0 +1,17 @@
+# Video mentah, hasil render & aset sementara
+inputs/
+outputs/
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+
+# Cache Python, environment & file lokal
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*.log
+*.tmp
