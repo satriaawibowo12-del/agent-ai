@@ -23,3 +23,12 @@ jobs:
           GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
           AGENT_TOPIC: ${{ secrets.AGENT_TOPIC }}
         run: python agent.py
+
+      - name: Simpan output JSON sebagai artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hasil-pipeline-4-peran
+          path: |
+            pipeline_status.json
+            hasil_agen.json
