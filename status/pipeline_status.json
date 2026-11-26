@@ -1,0 +1,22 @@
+{
+  "run_id": "konten-20261126-175927",
+  "updated_at": "2026-11-26T17:59:27Z",
+  "agents": {
+    "video_creator": {
+      "status": "completed",
+      "task": "Menyiapkan naskah dan rencana segmen video"
+    },
+    "clipper": {
+      "status": "running",
+      "task": "Memotong segmen utama menggunakan FFmpeg"
+    },
+    "qa": {
+      "status": "idle",
+      "task": "Menunggu hasil potongan klip"
+    },
+    "uploader": {
+      "status": "idle",
+      "task": "Menunggu hasil lulus QA"
+    }
+  }
+}
