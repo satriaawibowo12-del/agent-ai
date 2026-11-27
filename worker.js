@@ -1,3 +1,4 @@
+// trigger build
 async function panggilGroq(modelUtama, prompt, env) {
   const coba = async (model) => {
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
