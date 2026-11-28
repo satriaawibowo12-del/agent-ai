@@ -2109,5 +2109,255 @@
       requestAnimationFrame(frame);
     })();
   </script>
+  <!-- === PANEL AI GENERATOR (/api/generate) - SIAP KOPAS === -->
+<style>
+  #ai-gen-toggle {
+    position: fixed;
+    right: 18px;
+    bottom: 64px;
+    z-index: 9999;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 10px 16px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+  #ai-gen-toggle:hover {
+    filter: brightness(1.08);
+  }
+
+  #ai-gen-panel {
+    display: none;
+    position: fixed;
+    right: 18px;
+    bottom: 112px;
+    width: 390px;
+    max-width: calc(100vw - 36px);
+    max-height: 78vh;
+    overflow-y: auto;
+    z-index: 9999;
+    background: #111827;
+    color: #f9fafb;
+    border: 1px solid #374151;
+    border-radius: 14px;
+    padding: 14px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  }
+  #ai-gen-panel.open {
+    display: block;
+  }
+  #ai-gen-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  #ai-gen-close {
+    background: transparent;
+    color: #9ca3af;
+    border: none;
+    font-size: 18px;
+    cursor: pointer;
+    line-height: 1;
+  }
+  #ai-gen-transkrip {
+    width: 100%;
+    min-height: 84px;
+    resize: vertical;
+    background: #1f2937;
+    color: #f9fafb;
+    border: 1px solid #4b5563;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    box-sizing: border-box;
+  }
+  #ai-gen-submit {
+    margin-top: 8px;
+    width: 100%;
+    background: #10b981;
+    color: #06281e;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  #ai-gen-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  #ai-gen-status {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #93c5fd;
+    white-space: pre-wrap;
+  }
+  .ai-gen-box {
+    margin-top: 10px;
+    background: #1f2937;
+    border: 1px solid #374151;
+    border-radius: 8px;
+    padding: 10px;
+  }
+  .ai-gen-box-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .ai-gen-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #a7f3d0;
+  }
+  .ai-gen-copy {
+    background: #374151;
+    color: #f9fafb;
+    border: none;
+    border-radius: 5px;
+    padding: 3px 8px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .ai-gen-copy:hover {
+    background: #4b5563;
+  }
+  .ai-gen-text {
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #e5e7eb;
+  }
+</style>
+
+<button id="ai-gen-toggle" type="button">Generate Konten AI</button>
+
+<div id="ai-gen-panel" aria-live="polite">
+  <div id="ai-gen-header">
+    <span>Generator Ringkasan, Judul &amp; Caption</span>
+    <button id="ai-gen-close" type="button" title="Tutup">&times;</button>
+  </div>
+
+  <textarea
+    id="ai-gen-transkrip"
+    placeholder="Tempel transkrip video atau materi di sini..."
+  >Belajar pakai AI lebih cepat kalau kita pakai analogi sederhana, bikin latihan soal sendiri, dan tetap cek faktanya agar tidak salah paham.</textarea>
+
+  <button id="ai-gen-submit" type="button">Proses dengan Gemini + Groq</button>
+  <div id="ai-gen-status"></div>
+
+  <div class="ai-gen-box">
+    <div class="ai-gen-box-top">
+      <span class="ai-gen-label">Ringkasan (Gemini)</span>
+      <button class="ai-gen-copy" type="button" data-target="out-ringkasan">Salin</button>
+    </div>
+    <div id="out-ringkasan" class="ai-gen-text">-</div>
+  </div>
+
+  <div class="ai-gen-box">
+    <div class="ai-gen-box-top">
+      <span class="ai-gen-label">Judul &amp; Hook (Groq)</span>
+      <button class="ai-gen-copy" type="button" data-target="out-judul">Salin</button>
+    </div>
+    <div id="out-judul" class="ai-gen-text">-</div>
+  </div>
+
+  <div class="ai-gen-box">
+    <div class="ai-gen-box-top">
+      <span class="ai-gen-label">Caption &amp; Hashtag (Groq)</span>
+      <button class="ai-gen-copy" type="button" data-target="out-caption">Salin</button>
+    </div>
+    <div id="out-caption" class="ai-gen-text">-</div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const toggleBtn = document.getElementById("ai-gen-toggle");
+    const panel = document.getElementById("ai-gen-panel");
+    const closeBtn = document.getElementById("ai-gen-close");
+    const submitBtn = document.getElementById("ai-gen-submit");
+    const textarea = document.getElementById("ai-gen-transkrip");
+    const statusEl = document.getElementById("ai-gen-status");
+    const outRingkasan = document.getElementById("out-ringkasan");
+    const outJudul = document.getElementById("out-judul");
+    const outCaption = document.getElementById("out-caption");
+
+    toggleBtn.addEventListener("click", () => {
+      panel.classList.toggle("open");
+    });
+
+    closeBtn.addEventListener("click", () => {
+      panel.classList.remove("open");
+    });
+
+    document.querySelectorAll(".ai-gen-copy").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const targetId = btn.getAttribute("data-target");
+        const el = document.getElementById(targetId);
+        const text = el ? el.textContent.trim() : "";
+        if (!text || text === "-") return;
+        try {
+          await navigator.clipboard.writeText(text);
+          const oldLabel = btn.textContent;
+          btn.textContent = "Tersalin";
+          setTimeout(() => {
+            btn.textContent = oldLabel;
+          }, 1200);
+        } catch {
+          statusEl.textContent = "Gagal menyalin otomatis ke clipboard.";
+        }
+      });
+    });
+
+    submitBtn.addEventListener("click", async () => {
+      const transkrip = textarea.value.trim();
+      if (!transkrip) {
+        statusEl.textContent = "Isi transkrip terlebih dahulu.";
+        return;
+      }
+
+      submitBtn.disabled = true;
+      statusEl.textContent = "Mengirim ke /api/generate (Gemini -> Groq)...";
+
+      try {
+        const res = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ transkrip })
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.sukses) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+
+        outRingkasan.textContent = data.ringkasan || "-";
+        outJudul.textContent = data.judul || "-";
+        outCaption.textContent = data.caption || "-";
+        statusEl.textContent = "Selesai! Hasil berhasil dimuat.";
+      } catch (err) {
+        statusEl.textContent = "Error: " + (err && err.message ? err.message : String(err));
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  })();
+</script>
+<!-- === AKHIR PANEL AI GENERATOR === -->
 </body>
 </html>
