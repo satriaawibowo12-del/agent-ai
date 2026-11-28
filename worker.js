@@ -16,15 +16,25 @@ async function panggilGroq(modelUtama, prompt, env) {
         max_tokens: 450
       })
     });
-    if (!res.ok) throw new Error(`Groq ${model} error: ${res.status}`);
-    const data = await res.json();
-    return data.choices[0].message.content;
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(`Groq (${model}) status ${res.status}: ${JSON.stringify(data)}`);
+    }
+    const teks = data?.choices?.[0]?.message?.content;
+    if (!teks) {
+      throw new Error(`Groq (${model}) kosong: ${JSON.stringify(data)}`);
+    }
+    return teks;
   };
 
   try {
     return await coba(modelUtama);
-  } catch {
-    return await coba("qwen/qwen3.8-27b");
+  } catch (errUtama) {
+    try {
+      return await coba("qwen/qwen3.8-27b");
+    } catch (errCadangan) {
+      throw new Error(`${errUtama.message} | Cadangan gagal: ${errCadangan.message}`);
+    }
   }
 }
 
@@ -32,10 +42,20 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // Endpoint backend gabungan AI untuk halaman web Anda
     if (url.pathname === "/api/generate" && request.method === "POST") {
       try {
-        const { transkrip } = await request.json();
+        if (!env.GEMINI_API_KEY) {
+          throw new Error("GEMINI_API_KEY belum terbaca di environment Worker");
+        }
+        if (!env.GROQ_API_KEY) {
+          throw new Error("GROQ_API_KEY belum terbaca di environment Worker");
+        }
+
+        const body = await request.json().catch(() => ({}));
+        const transkrip = body?.transkrip;
+        if (!transkrip) {
+          throw new Error("Field 'transkrip' wajib dikirim dalam body JSON");
+        }
 
         const resGemini = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${env.GEMINI_API_KEY}`,
@@ -43,12 +63,26 @@ export default {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              contents: [{ parts: [{ text: `Pilih 1 momen terbaik dan ringkas maksimal 120 kata:\n${transkrip}` }] }]
+              contents: [
+                {
+                  parts: [
+                    { text: `Pilih 1 momen terbaik dan ringkas maksimal 120 kata:\n${transkrip}` }
+                  ]
+                }
+              ]
             })
           }
         );
-        const dataGemini = await resGemini.json();
-        const ringkasan = dataGemini.candidates[0].content.parts[0].text;
+
+        const dataGemini = await resGemini.json().catch(() => ({}));
+        if (!resGemini.ok) {
+          throw new Error(`Gemini status ${resGemini.status}: ${JSON.stringify(dataGemini)}`);
+        }
+
+        const ringkasan = dataGemini?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!ringkasan) {
+          throw new Error(`Gemini tidak mengembalikan teks: ${JSON.stringify(dataGemini)}`);
+        }
 
         const judul = await panggilGroq(
           "openai/gpt-oss-120b",
@@ -68,7 +102,6 @@ export default {
       }
     }
 
-    // Jika bukan /api/generate, teruskan ke aset statis web Anda
     return env.ASSETS ? env.ASSETS.fetch(request) : new Response("Not found", { status: 404 });
   }
 };
