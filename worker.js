@@ -13,7 +13,7 @@ async function panggilGroq(modelUtama, prompt, env) {
           { role: "system", content: "Jawab singkat, padat, bahasa Indonesia natural untuk TikTok." },
           { role: "user", content: prompt }
         ],
-        max_tokens: 450
+        max_tokens: 300
       })
     });
     const data = await res.json().catch(() => ({}));
@@ -66,7 +66,7 @@ export default {
               contents: [
                 {
                   parts: [
-                    { text: `Pilih 1 momen terbaik dan ringkas maksimal 120 kata:\n${transkrip}` }
+                    { text: `Pilih 1 momen terbaik dan ringkas maksimal 100 kata:\n${transkrip}` }
                   ]
                 }
               ]
@@ -84,19 +84,18 @@ export default {
           throw new Error(`Gemini tidak mengembalikan teks: ${JSON.stringify(dataGemini)}`);
         }
 
-        const judul = await panggilGroq(
-          "openai/gpt-oss-120b",
-          `Buatkan 1 judul menarik dan 1 hook pembuka singkat dari ringkasan ini:\n${ringkasan}`,
-          env
-        );
-
-        const caption = await panggilGroq(
+        const paketKonten = await panggilGroq(
           "openai/gpt-oss-20b",
-          `Buatkan caption TikTok singkat dan 5 hashtag relevan.\nJudul: ${judul}\nRingkasan: ${ringkasan}`,
+          `Dari ringkasan ini, buat singkat dalam bahasa Indonesia:\n1. Judul & Hook pembuka\n2. Caption TikTok + 5 hashtag relevan\n\nRingkasan:\n${ringkasan}`,
           env
         );
 
-        return Response.json({ sukses: true, ringkasan, judul, caption });
+        return Response.json({
+          sukses: true,
+          ringkasan,
+          judul: paketKonten,
+          caption: paketKonten
+        });
       } catch (err) {
         return Response.json({ sukses: false, error: err.message }, { status: 500 });
       }
